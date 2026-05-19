@@ -120,12 +120,31 @@ def formatear_valor_pesos(valor):
 def formatear_fecha_larga(valor):
     """
     Formatea fechas en estilo de certificado: 17 de marzo del 2025.
+
+    Para variables de contratos_electronicos, prioriza el formato
+    Año-Mes-Día (ej. 2025-03-17 00:00:00).
     """
     if pd.isna(valor) or str(valor).strip() == "":
         return ""
 
     texto = str(valor).split("((")[0].strip()
-    fecha = pd.to_datetime(texto, dayfirst=True, errors="coerce")
+
+    # Prioriza entradas Año-Mes-Día (ISO) de contratos_electronicos.
+    formatos_preferidos = [
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d",
+    ]
+
+    fecha = pd.NaT
+    for formato in formatos_preferidos:
+        fecha = pd.to_datetime(texto, format=formato, errors="coerce")
+        if not pd.isna(fecha):
+            break
+
+    # Fallback para otros formatos históricos del origen de datos.
+    if pd.isna(fecha):
+        fecha = pd.to_datetime(texto, dayfirst=True, errors="coerce")
+
     if pd.isna(fecha):
         return texto
 
